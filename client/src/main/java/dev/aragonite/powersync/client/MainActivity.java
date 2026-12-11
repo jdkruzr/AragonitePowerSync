@@ -25,6 +25,7 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
     private TextView operation, connectionStatus;
     private String page = "home", rendered = "";
     private boolean awaitingPermission, foreground;
+    private ConnectionState.Screen lastScreen;
     private AlertDialog dialog;
     private PowerSyncCoordinator.Prompt shownPrompt;
 
@@ -39,6 +40,12 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20); root.setPadding(pad, pad, pad, pad);
+        // Android 15 draws edge to edge: keep content clear of the status and navigation bars.
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            root.setPadding(pad + bars.left, pad + bars.top, pad + bars.right, pad + bars.bottom);
+            return insets;
+        });
         scroll.addView(root); setContentView(scroll);
         TextView title = new TextView(this); title.setText(R.string.app_name); title.setTextSize(30); root.addView(title);
         connectionStatus = new TextView(this); connectionStatus.setTextSize(19); connectionStatus.setPadding(0, pad, 0, pad); root.addView(connectionStatus);
@@ -85,10 +92,15 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
         operation.setText(coordinator.busy() ? getString(coordinator.progressResource == 0 ? R.string.status_working : coordinator.progressResource) : coordinator.message);
         operation.setVisibility(operation.length() == 0 ? View.GONE : View.VISIBLE);
         if (state == null) { connectionStatus.setText(R.string.progress_checking); return; }
+        // A finished operation that changes the connection (suspend, return, resume) belongs on home,
+        // where the next steps are; never leave a secondary page describing the previous state.
+        if (lastScreen != null && lastScreen != state.screen && !coordinator.busy()) page = "home";
+        if (!coordinator.busy()) lastScreen = state.screen;
         int title = switch(state.screen) {
             case SETUP -> R.string.setup_heading;
             case ENROLLED -> R.string.enrolled_heading;
             case CONNECTED -> R.string.connected_heading;
+            case SUSPENDED -> R.string.suspended_heading;
             case ATTENTION -> R.string.attention_heading;
         };
         connectionStatus.setText(state.screen == ConnectionState.Screen.SETUP || state.server.isEmpty() ? getString(title) : getString(R.string.heading_server, getString(title), state.server));
@@ -148,15 +160,27 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
                 if (coordinator.endpointChanges > 0) button(R.string.update_available, () -> showPrompt(new PowerSyncCoordinator.Prompt("endpoints", null)));
                 button(R.string.manage_connection, () -> navigate("manage"));
             }
+            case SUSPENDED -> {
+                text(R.string.suspended_explanation);
+                text(getString(R.string.suspended_step_sign_in, getString(state.snapshot.optBoolean("accountLoggedIn") ? R.string.account_signed_in : R.string.account_signed_out)));
+                button(R.string.button_open_settings, this::openSettings);
+                text(R.string.suspended_step_feedback);
+                text(R.string.suspended_step_resume);
+                if (!state.hasAccess) button(R.string.grant_access, this::requestAccess);
+                button(R.string.resume_alexandria, coordinator::resumeFromSuspension);
+                button(R.string.end_suspension, () -> showPrompt(new PowerSyncCoordinator.Prompt("end-suspension", null)));
+            }
             case ATTENTION -> {
                 text(state.snapshot.optBoolean("endpointInterrupted") ? R.string.endpoint_interrupted : R.string.attention_explanation);
                 if (!coordinator.statusError.isEmpty()) text(coordinator.statusError);
+                if (state.resumeInterrupted) text(R.string.resume_interrupted_explanation);
                 if (!state.hasAccess) button(R.string.grant_access, this::requestAccess);
                 if (state.canResume) {
                     text(R.string.resume_connection_explanation);
                     button(R.string.resume_connection, coordinator::resumeConnection);
                 }
-                if (state.canRestore) button(R.string.button_return, () -> showPrompt(new PowerSyncCoordinator.Prompt("restore", null)));
+                if (state.canRestore) returnButton(state);
+                if (state.canEndSuspension) button(R.string.end_suspension, () -> showPrompt(new PowerSyncCoordinator.Prompt("end-suspension", null)));
                 button(R.string.button_refresh_status, coordinator::refresh);
             }
         }
@@ -165,8 +189,20 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
     private void manage(ConnectionState state) {
         text(R.string.manage_explanation);
         if (!state.hasAccess) button(R.string.grant_access, this::requestAccess);
-        if (state.canRestore) button(R.string.button_return, () -> showPrompt(new PowerSyncCoordinator.Prompt("restore", null)));
+        if (state.canSuspend) {
+            text(R.string.suspend_explanation);
+            button(R.string.suspend_for_feedback, () -> showPrompt(new PowerSyncCoordinator.Prompt("suspend", null)));
+        }
+        if (state.canRestore) returnButton(state);
         button(R.string.technical_details, () -> navigate("details"));
+    }
+    // An interrupted suspension is finished by the same guarded return.
+    private void returnButton(ConnectionState state) {
+        button(state.suspendPending ? R.string.finish_suspending : state.resumeInterrupted ? R.string.back_to_suspended : R.string.button_return, () -> showPrompt(new PowerSyncCoordinator.Prompt("restore", null)));
+    }
+    private void openSettings() {
+        Intent intent = getPackageManager().getLaunchIntentForPackage("com.onyx");
+        startActivity(intent == null ? new Intent(Settings.ACTION_SETTINGS) : intent);
     }
     private void troubleshoot(ConnectionState state) {
         if (!state.hasAccess) button(R.string.grant_access, this::requestAccess);
@@ -179,14 +215,12 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
                 if (coordinator.endpointChanges > 0) button(R.string.update_available, () -> showPrompt(new PowerSyncCoordinator.Prompt("endpoints", null)));
                 button(R.string.button_recover_audio, coordinator::listAudio);
             }
+            if (state.readerEnabled) button(R.string.button_restart_library, coordinator::restartLibrarySync);
             button(R.string.button_recovery_status, coordinator::recoveryStatus);
         }
-        button(R.string.button_open_settings, () -> {
-            Intent intent = getPackageManager().getLaunchIntentForPackage("com.onyx");
-            startActivity(intent == null ? new Intent(Settings.ACTION_SETTINGS) : intent);
-        });
+        button(R.string.button_open_settings, this::openSettings);
         button(R.string.technical_details, () -> navigate("details"));
-        if (state.canRestore) button(R.string.button_return, () -> showPrompt(new PowerSyncCoordinator.Prompt("restore", null)));
+        if (state.canRestore) returnButton(state);
     }
     private String flag(ConnectionState state, String key) {
         JSONObject flags = state.snapshot.optJSONObject("flags");
@@ -231,8 +265,13 @@ public final class MainActivity extends Activity implements PowerSyncCoordinator
             case "connect" -> builder.setTitle(R.string.dialog_connect_title)
                 .setMessage(getString(R.string.confirm_connection, prompt.data))
                 .setPositiveButton(R.string.action_connect, (d, w) -> { shownPrompt = null; coordinator.connect(); });
-            case "restore" -> builder.setTitle(R.string.dialog_return_title).setMessage(R.string.dialog_return_message)
+            case "restore" -> builder.setTitle(R.string.dialog_return_title)
+                .setMessage(coordinator.connection != null && (coordinator.connection.resumeInterrupted || coordinator.connection.suspendPending) ? R.string.dialog_back_to_suspended_message : R.string.dialog_return_message)
                 .setPositiveButton(R.string.action_restore, (d, w) -> { shownPrompt = null; coordinator.restore(); });
+            case "suspend" -> builder.setTitle(R.string.dialog_suspend_title).setMessage(R.string.dialog_suspend_message)
+                .setPositiveButton(R.string.action_suspend, (d, w) -> { shownPrompt = null; coordinator.suspend(); });
+            case "end-suspension" -> builder.setTitle(R.string.dialog_end_suspension_title).setMessage(R.string.dialog_end_suspension_message)
+                .setPositiveButton(R.string.end_suspension, (d, w) -> { shownPrompt = null; coordinator.endSuspension(); });
             case "endpoints" -> builder.setTitle(R.string.update_available).setMessage(R.string.update_confirmation)
                 .setPositiveButton(R.string.action_update, (d, w) -> { shownPrompt = null; coordinator.updateEndpoints(); });
             case "audio-list" -> {

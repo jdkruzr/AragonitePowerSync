@@ -167,8 +167,28 @@ final class PowerSyncCoordinator {
     void restore() {
         run(R.string.progress_restoring, () -> {
             controller.restore(); controller.state.delete("pending-setup");
-            message = text(R.string.restore_complete);
+            // An interrupted suspension finished here is still a suspension.
+            JSONObject journal = controller.state.read("transition");
+            message = text(journal != null && "suspended".equals(journal.optString("phase")) ? R.string.suspend_complete : R.string.restore_complete);
         }, false);
+    }
+    void suspend() {
+        run(R.string.progress_restoring, () -> {
+            controller.suspend(); controller.state.delete("pending-setup");
+            message = text(R.string.suspend_complete);
+        }, false);
+    }
+    void resumeFromSuspension() {
+        run(R.string.progress_connecting, () -> {
+            boolean observed = controller.resumeFromSuspension();
+            message = text(observed ? R.string.resume_complete_sync_observed : R.string.connection_complete);
+        }, true);
+    }
+    void endSuspension() {
+        run(R.string.progress_checking, () -> { controller.endSuspension(); message = text(R.string.suspension_ended); }, false);
+    }
+    void restartLibrarySync() {
+        run(R.string.status_working, () -> { controller.restartLibrarySync(); message = text(R.string.library_restart_sent); }, false);
     }
     void checkEndpoints(boolean manual) {
         if (busy() || checking || connection == null || connection.screen != ConnectionState.Screen.CONNECTED || !connection.hasAccess) return;

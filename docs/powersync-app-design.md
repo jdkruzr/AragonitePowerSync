@@ -25,7 +25,9 @@ entry and operation completion refresh native state; operation notices are separ
 from persistent connection status. Progress uses localized resources, and old notices
 are cleared when the language changes. Busy controls are disabled.
 
-Manage connection exposes offline return. Troubleshooting contains explicit endpoint
+Manage connection exposes offline return and a temporary suspension for BOOX Feedback
+(return with sync held off, enrollment kept, one-tap resume; see
+[suspend for Feedback](suspend-for-feedback-20261210.md)). Troubleshooting contains explicit endpoint
 checks, recovery status, reviewed audio repair, native settings and technical details.
 Automatic endpoint checks are read-only, foreground-triggered and throttled to 15 minutes
 per process; their separate executor cannot block restoration. Applying updates remains
@@ -34,7 +36,7 @@ for all native consumers. Diagnostics never display profile tokens or account cr
 
 ## Transition state
 
-Persist immutable baseline plus checksum before any write: cluster selection/configuration, only changed sync flags, native account reference, original marker bytes/absence and preservation fingerprint. Persist candidate and phase before each native call. States are prepared, paused, configured, switched, authenticated, active, restore_requested, restored, needs_signin and failed. Completed baseline is retained after restoration; a subsequent new connection creates a new baseline. Unexpected external changes require reinspection, not automatic overwrite.
+Persist immutable baseline plus checksum before any write: cluster selection/configuration, only changed sync flags, native account reference, original marker bytes/absence and preservation fingerprint. Persist candidate and phase before each native call. States are prepared, paused, configured, switched, authenticated, active, restore_requested, restored, needs_signin, suspended and failed. Completed baseline is retained after restoration; a subsequent new connection creates a new baseline. Unexpected external changes require reinspection, not automatic overwrite.
 
 Connect pauses both native sync domains, provisions a unique cluster ID with matching lang/serverId and complete account/CBL/OSS endpoints, writes the marker only after All Files Access and preserves its original content, invokes native switch, verifies live selection and endpoints, uses generated native login material, then enables both notebook and reading sync and verifies their flags. An explicit Enable action on a verified existing connection does the same; app launch, upgrades and endpoint updates never override a deliberate pause. Never enable the lab's unrelated global defaults. Do not relabel/import personal library rows merely to switch servers.
 

@@ -1,5 +1,27 @@
 # PowerSync implementation state
 
+2026-12-10: **Suspend for BOOX Feedback implemented; one Tab XC round trip passed.** Local
+**0.4.0/code 17** on `feature/suspend-for-feedback` adds Manage connection →
+Suspend (guarded return with both sync flags held off and the enrollment kept), a
+suspended screen with sign-in/Feedback/resume steps, Resume Alexandria (Server
+enrollment check, then ordinary Connect with the saved profile; no new code) and
+Stay on previous server. A failed resume returns to suspended, not to Onyx
+sync. 78 unit tests, lint (0 errors / 12 existing warnings) and
+signed assembly pass. Installed in place over 0.3.3 on a Tab XC (API 35, firmware
+4.3.1, ksync 32230) with matching certificate and byte-identical before/after
+native snapshots. One owner-driven suspend → BOOX Feedback → resume round trip
+passed there: cluster configuration and marker identical afterward, both flags
+on, all 1,286 notebook rows kept. The Reader catalog dropped to 1 of 388 rows
+while suspended and returned in full only after the owner accepted the native
+Library sync prompt (a Library replicator restart PowerSync does not send yet).
+PowerSync now sends that restart itself after connecting, resolved by method name
+from the installed ksync; the manual Troubleshooting button is verified on the
+Tab XC, the automatic one after a real resume is not. Three defects found and
+fixed during the run. Login/switch/refresh still use fixed binder numbers (65/
+80/81), identical in all eight ksync builds examined but different in one older
+interface copy. Other devices and the failure
+paths are not hardware-tested. See [design and limits](suspend-for-feedback-20261210.md).
+
 2026-10-22: **China-market Tab 8 (Android 11/API 30) connected; Palma full firmware
 update preserved native sync.** Local **0.3.5/code 16** lowers minSDK to 30 with a
 bounded HTTP error-read replacement. Tab 8 firmware 4.2 / ksync 32125 passed

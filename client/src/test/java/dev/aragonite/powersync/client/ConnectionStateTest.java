@@ -54,4 +54,25 @@ public class ConnectionStateTest {
         ConnectionState state = new ConnectionState(active().put("flags", new JSONObject()));
         assertFalse(state.notesEnabled); assertFalse(state.readerEnabled);
     }
+    @Test public void suspensionHasItsOwnScreenAndNoSecondReturn() throws Exception {
+        JSONObject snapshot = new JSONObject().put("available", true).put("phase", "suspended").put("hasBaseline", true)
+            .put("hasProfile", true).put("allFilesAccess", true);
+        ConnectionState state = new ConnectionState(snapshot);
+        assertEquals(ConnectionState.Screen.SUSPENDED, state.screen);
+        assertFalse(state.canRestore); assertTrue(state.canEndSuspension); assertFalse(state.canSuspend); assertFalse(state.canEnable());
+        // Without the saved enrollment there is nothing to resume, only to end.
+        ConnectionState orphan = new ConnectionState(snapshot.put("hasProfile", false));
+        assertEquals(ConnectionState.Screen.ATTENTION, orphan.screen);
+        assertFalse(orphan.canRestore); assertTrue(orphan.canEndSuspension);
+        assertEquals(ConnectionState.Screen.ATTENTION, new ConnectionState(snapshot.put("hasProfile", true).put("available", false)).screen);
+    }
+    @Test public void interruptedSuspensionNeedsAttentionAndCanFinish() throws Exception {
+        ConnectionState state = new ConnectionState(active().put("phase", "restore_requested").put("suspendPending", true));
+        assertEquals(ConnectionState.Screen.ATTENTION, state.screen);
+        assertTrue(state.canRestore); assertTrue(state.suspendPending); assertFalse(state.canEndSuspension);
+    }
+    @Test public void connectedOffersSuspendOnlyWithSavedEnrollment() throws Exception {
+        assertTrue(new ConnectionState(active().put("hasProfile", true)).canSuspend);
+        assertFalse(new ConnectionState(active()).canSuspend);
+    }
 }
