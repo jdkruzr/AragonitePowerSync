@@ -1,0 +1,25 @@
+{
+  "version": "0.4.0",
+  "versionCode": 17,
+  "applicationId": "dev.aragonite.powersync.client",
+  "minimumSDK": 30,
+  "sourceCommit": "fa0af42fd7c2c8da69a52fb4395aadf0816f9e4e",
+  "ciRun": "https://github.com/jdkruzr/AragonitePowerSync/actions/runs/48700081232",
+  "apkSHA256": "0105c3c56fcd3250a37efc9e6a16ffc957c98a707dcfcf9e7d62c0fb8c1b84f3",
+  "certificateSHA256": "f61b114923bef983aa12e876ea12bbc52f017363ef7103a96c2f978dc19aeb35",
+  "tests": {
+    "tests": 78,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 12
+  },
+  "originalCIBytesPreserved": true,
+  "releaseURL": "https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.0",
+  "publishedAt": "2026-12-11T02:43:56Z",
+  "anonymousDownloadVerified": true,
+  "tagCommitVerified": true,
+  "verifiedAt": "2026-12-11T02:44:09.814233+00:00"
+}

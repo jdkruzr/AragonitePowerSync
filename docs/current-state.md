@@ -1,5 +1,20 @@
 # PowerSync implementation state
 
+2026-12-11 UTC: **[PowerSync 0.4.0 is published](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.0)**
+and is GitHub's latest release. Tag `v0.4.0` targets `fa0af42fd7c2c8da69a52fb4395aadf0816f9e4e` on `main`.
+[CI run #4](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/48700081232)
+passed 78 release unit tests, lint (0 errors / 12 warnings), signed assembly and
+certificate verification. The original CI APK is published with checksum, source
+commit and signing report. Anonymous public download matches SHA-256
+`0105c3c56fcd3250a37efc9e6a16ffc957c98a707dcfcf9e7d62c0fb8c1b84f3`; version
+0.4.0/code 17, application ID and original signing identity match. It is the first
+published build with Android 11 support (0.3.4/0.3.5 were local only). The Tab XC
+used for the round trip below still runs the last local 0.4.0 build, not the CI
+APK; no device installation was performed during publication. The entry below
+describes the pre-publication checkpoint and its limits still apply. See
+[release verification](releases/0.4.0/verification.json) and
+[release notes](releases/0.4.0/release-notes.md).
+
 2026-12-10: **Suspend for BOOX Feedback implemented; one Tab XC round trip passed.** Local
 **0.4.0/code 17** on `feature/suspend-for-feedback` adds Manage connection →
 Suspend (guarded return with both sync flags held off and the enrollment kept), a
