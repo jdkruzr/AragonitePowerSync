@@ -11,17 +11,24 @@ import android.os.Bundle;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-/** Read-only device check, running as the product UID. No enrollment or writes. */
+/** Native reads as the product UID. Optional private storage test uses isolated fixtures. */
 public class NativeReadCompatibilityTest extends Instrumentation {
-    private boolean enrollmentDiagnostic;
+    private boolean enrollmentDiagnostic, stateFixture;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         enrollmentDiagnostic = arguments != null && "true".equals(arguments.getString("enrollmentDiagnostic"));
+        stateFixture = arguments != null && "true".equals(arguments.getString("stateFixture"));
         start();
     }
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
+            if (stateFixture) {
+                testStateFixture();
+                result.putString("stream", "Private state size boundaries and encrypted round trip passed\n");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             if (enrollmentDiagnostic) {
                 result.putString("stream", enrollmentDiagnostic());
                 finish(Activity.RESULT_OK, result);
@@ -37,6 +44,34 @@ public class NativeReadCompatibilityTest extends Instrumentation {
             finish(Activity.RESULT_CANCELED, result);
         }
     }
+    // Only synthetic data in a new cache directory. Never replace the real baseline.
+    private void testStateFixture() throws Exception {
+        java.io.File dir = java.nio.file.Files.createTempDirectory(getTargetContext().getCacheDir().toPath(), "fixture").toFile();
+        PrivateState store = new PrivateState(new android.content.ContextWrapper(getTargetContext()) {
+            @Override public Context getApplicationContext() { return this; }
+            @Override public java.io.File getFilesDir() { return dir; }
+        });
+        try {
+            org.json.JSONObject row = new org.json.JSONObject().put("data", "");
+            int count = 8 * 1024 * 1024 - row.toString().length();
+            String payload = new String(new char[count]).replace('\0', 'x');
+            store.write("baseline", row.put("data", payload));
+            for (String name : new String[]{"baseline", "profile"}) {
+                try {
+                    store.write(name, row.put("data", name.equals("baseline") ? payload + "x" : payload));
+                    throw new AssertionError("Oversize write accepted");
+                } catch (UserError expected) {
+                    if (expected.message != R.string.error_saved_state_too_large) throw expected;
+                }
+            }
+            if (!payload.equals(store.read("baseline").getString("data"))) throw new AssertionError();
+        } finally {
+            store.delete("baseline");
+            store.delete("profile");
+            if (!dir.delete()) throw new AssertionError();
+        }
+    }
+
     /** Read only; emit aggregate facts, never saved credentials or provider rows. */
     private String enrollmentDiagnostic() throws Exception {
         TransitionController controller = new TransitionController(getTargetContext());
@@ -57,6 +92,7 @@ public class NativeReadCompatibilityTest extends Instrumentation {
         if (baseline == null) return report.toString();
         report.append("notebookFingerprintMatches=").append(baseline.getString("fingerprint").equals(controller.nativeIO.fingerprint())).append('\n');
         org.json.JSONArray before = baseline.getJSONArray("catalog"), now = controller.nativeIO.catalog();
+        report.append("currentCatalogBytes=").append(now.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length).append('\n');
         java.util.Set<String> present = new java.util.HashSet<>();
         for (int i = 0; i < now.length(); i++) present.add(now.getJSONObject(i).getString("uuid"));
         report.append("baselineCatalogDigest=").append(NativeBridge.hex(java.security.MessageDigest.getInstance("SHA-256").digest(NativeBridge.canonical(before).getBytes(java.nio.charset.StandardCharsets.UTF_8)))).append('\n');

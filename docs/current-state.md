@@ -1,5 +1,22 @@
 # PowerSync implementation state
 
+2026-12-22: **Local 0.4.1/code 18, Palma 3 resume verified.** On 4.3.1
+the 388-row Reader metadata catalog alone serialized to 1,821,893 bytes.
+0.4.0 refused the recovery baseline before switching servers. Only the
+baseline now allows 8 MiB of plaintext, with IV and tag counted separately
+on read. The sealed format is unchanged. Older clients cannot read sealed
+files over 2 MiB. Do not downgrade with a large active baseline.
+78 tests passed, lint had 0 errors and 12 warnings. The optional
+`stateFixture` instrumentation check passed on the Palma (8 MiB encrypted
+round trip and rejected oversize replacement in a disposable directory).
+After a certificate-matched in-place upgrade, Resume Alexandria reached
+active with matching identity and configuration, both flags enabled and
+native NoteTree and ReaderLibrary push and pull activity. All 388 Reader
+UUIDs remained. NoteModel rows went from 1,726 to 1,736 after sync started.
+No individual edit or file transfer was tested. Both native flags were
+already enabled on the previous server during suspension. PowerSync warned
+on resume. Whether BOOX exchanged data during suspension is unknown.
+
 2026-12-11 UTC: **[PowerSync 0.4.0 is published](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.0)**
 and is GitHub's latest release. Tag `v0.4.0` targets `fa0af42fd7c2c8da69a52fb4395aadf0816f9e4e` on `main`.
 [CI run #4](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/48700081232)

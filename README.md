@@ -5,8 +5,8 @@ Alexandria Server. PowerSync is a separate source dataset from the Alexandria cl
 
 The signed product app is `:client` (`dev.aragonite.powersync.client`). It enrolls
 with an Alexandria native BOOX server, configures stock ksync and restores its
-previous configuration offline. Local PowerSync 0.3.5 requires Android 11 (API 30)
-or later; the published 0.3.3 requires Android 13. It attempts the native interfaces
+previous configuration offline. PowerSync 0.4.x requires Android 11 (API 30)
+or later. It attempts the native interfaces
 on any model/ksync version. Firmware
 combinations are diagnostic observations, not an allowlist: model, Android API,
 firmware build and ksync version are logged once per observed combination per
