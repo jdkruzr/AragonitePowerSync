@@ -35,8 +35,16 @@ applies to version 0.3.1.
 
 ## Published releases
 
-The latest published version is [PowerSync 0.3.3](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.3.3),
-using the unchanged signed APK from [run #3](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/39464804296).
+[PowerSync 0.4.1](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.1)
+fixes connection and resume for larger Reader catalogs. See the
+[release notes](releases/0.4.1/release-notes.md) and
+[verification](releases/0.4.1/verification.json).
+
+[PowerSync 0.4.0](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.0)
+introduced Suspend for BOOX Feedback and Android 11 support.
+
+[PowerSync 0.3.3](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.3.3)
+uses the unchanged signed APK from [run #3](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/39464804296).
 It removes firmware allowlists and fixes cloud-only Library recovery. The public
 APK, source commit, package identity and signing certificate were verified;
 see [verification](releases/0.3.3/verification.json). The separate stale-device

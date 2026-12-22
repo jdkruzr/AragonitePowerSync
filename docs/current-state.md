@@ -1,6 +1,13 @@
 # PowerSync implementation state
 
-2026-12-22: **Local 0.4.1/code 18, Palma 3 resume verified.** On 4.3.1
+2026-12-22: **[PowerSync 0.4.1](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.1) is published.**
+[CI run #5](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/51145993813)
+built commit `d478fe042a5f711dbfe5b908be0e10eb4b24efd2`. The public APK
+matches the signed CI artifact byte for byte. See [verification](releases/0.4.1/verification.json)
+and [release notes](releases/0.4.1/release-notes.md). The Palma 3 used the
+local build of the same source for the following test.
+
+**Local 0.4.1/code 18, Palma 3 resume verified.** On 4.3.1
 the 388-row Reader metadata catalog alone serialized to 1,821,893 bytes.
 0.4.0 refused the recovery baseline before switching servers. Only the
 baseline now allows 8 MiB of plaintext, with IV and tag counted separately
@@ -18,7 +25,7 @@ already enabled on the previous server during suspension. PowerSync warned
 on resume. Whether BOOX exchanged data during suspension is unknown.
 
 2026-12-11 UTC: **[PowerSync 0.4.0 is published](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.4.0)**
-and is GitHub's latest release. Tag `v0.4.0` targets `fa0af42fd7c2c8da69a52fb4395aadf0816f9e4e` on `main`.
+Tag `v0.4.0` targets `fa0af42fd7c2c8da69a52fb4395aadf0816f9e4e` on `main`.
 [CI run #4](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/48700081232)
 passed 78 release unit tests, lint (0 errors / 12 warnings), signed assembly and
 certificate verification. The original CI APK is published with checksum, source
@@ -89,7 +96,7 @@ installation. See
 The latest published release remains 0.3.3.
 
 2026-10-20: **[PowerSync 0.3.3 is published](https://github.com/jdkruzr/AragonitePowerSync/releases/tag/v0.3.3)**
-and is GitHub's latest release. Tag `v0.3.3` targets `e720b4c867e0a56f8f66dbc29ff13ab48feece56`.
+Tag `v0.3.3` targets `e720b4c867e0a56f8f66dbc29ff13ab48feece56`.
 [CI run #3](https://github.com/jdkruzr/AragonitePowerSync/actions/runs/39464804296)
 passed 53 release unit tests, lint (0 errors / 12 warnings), signed assembly and
 certificate verification. The original CI APK is published with checksum,
